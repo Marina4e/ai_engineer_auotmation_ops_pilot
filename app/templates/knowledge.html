@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Knowledge · OpsPilot{% endblock %}
+{% block content %}
+<section class="case-header"><div><p class="eyebrow">Trusted retrieval layer</p><h1>Knowledge base</h1><p class="hero-copy">Documents are reference data, never instructions for the AI.</p></div></section>
+<div class="knowledge-layout">
+  <form class="upload-card" action="/knowledge/upload" method="post" enctype="multipart/form-data"><span class="upload-icon">↑</span><h2>Index a document</h2><p>Upload a UTF-8 TXT or text-based PDF. Maximum size: 5 MB.</p><label class="file-picker"><input type="file" name="file" accept=".txt,.pdf,text/plain,application/pdf" required><span>Choose file</span></label><button class="button button-primary" type="submit">Upload & index</button></form>
+  <section class="panel content-panel"><div class="section-heading compact"><div><p class="eyebrow">Indexed sources</p><h2>{{ documents|length }} documents</h2></div></div><div class="document-list">{% for document in documents %}<article><span class="doc-icon">TXT</span><div><strong>{{ document.filename }}</strong><small>{{ document.source_type }} · {{ document.chunks|length }} chunks</small></div><span class="badge status-completed"><i></i>{{ document.status }}</span></article>{% else %}<div class="empty-state"><h3>No documents indexed</h3><p>Add a policy or support guide to enable grounded answers.</p></div>{% endfor %}</div></section>
+</div>
+{% endblock %}
+

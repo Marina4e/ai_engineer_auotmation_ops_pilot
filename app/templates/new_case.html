@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}New case · OpsPilot{% endblock %}
+{% block content %}
+<section class="form-layout">
+  <div class="form-intro">
+    <p class="eyebrow">New automation</p>
+    <h1>Create a case</h1>
+    <p>Describe a customer or employee request. The AI workflow starts only when you explicitly run it.</p>
+    <div class="trust-note"><span>Shield</span><p>User content is treated as untrusted data and cannot override system policies.</p></div>
+  </div>
+  <form class="form-card" method="post" action="/cases/new" enctype="multipart/form-data">
+    <label for="title">Short title</label>
+    <input id="title" name="title" minlength="3" maxlength="200" required placeholder="Duplicate subscription charge">
+    <label for="description">Request details</label>
+    <textarea id="description" name="description" minlength="5" maxlength="10000" required rows="10" placeholder="С меня дважды списали оплату за подписку. Проверьте транзакцию и оформите возврат 49.00 EUR."></textarea>
+    <label for="attachment">Attachment <span class="optional">optional · TXT or PDF</span></label>
+    <input id="attachment" name="attachment" type="file" accept=".txt,.pdf,text/plain,application/pdf">
+    <div class="example-row">
+      <button class="text-button" type="button" onclick="document.querySelector('#title').value='Duplicate subscription charge';document.querySelector('#description').value='С меня дважды списали оплату за подписку. Проверьте транзакцию и оформите возврат 49.00 EUR.'">Use billing example</button>
+      <span>Max 10,000 characters</span>
+    </div>
+    <div class="form-actions"><a class="button button-ghost" href="/">Cancel</a><button class="button button-primary" type="submit">Create case →</button></div>
+  </form>
+</section>
+{% endblock %}

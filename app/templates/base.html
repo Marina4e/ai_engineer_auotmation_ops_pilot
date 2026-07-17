@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="OpsPilot — human-in-the-loop AI automation hub">
+  <title>{% block title %}OpsPilot{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="OpsPilot dashboard">
+      <span class="brand-mark">O</span>
+      <span>OpsPilot</span>
+      <span class="environment">AI automation hub</span>
+    </a>
+    <nav aria-label="Основная навигация">
+      <a class="{{ 'active' if page == 'dashboard' else '' }}" href="/">Cases</a>
+      <a class="{{ 'active' if page == 'knowledge' else '' }}" href="/knowledge">Knowledge</a>
+      <a class="{{ 'active' if page == 'statistics' else '' }}" href="/statistics">Statistics</a>
+      <a href="/docs">API</a>
+    </nav>
+    <a class="button button-primary button-small" href="/cases/new">New case</a>
+  </header>
+  <main class="page-shell">
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <span>OpsPilot demo · Fake LLM mode</span>
+    <span>Structured decisions · Grounded answers · Human approval</span>
+  </footer>
+</body>
+</html>
+
