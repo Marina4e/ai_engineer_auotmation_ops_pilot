@@ -17,7 +17,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.domain.enums import ApprovalStatus, CaseStatus, StepStatus, ToolCallStatus
+from app.domain.enums import (
+    ApprovalStatus,
+    CaseStatus,
+    ClientReplyStatus,
+    ManualTaskStatus,
+    StepStatus,
+    ToolCallStatus,
+)
 from app.infrastructure.database import Base
 
 
@@ -50,6 +57,12 @@ class Case(Base):
 
     runs: Mapped[list[AutomationRun]] = relationship(
         back_populates="case", cascade="all, delete-orphan", order_by="AutomationRun.started_at"
+    )
+    manual_tasks: Mapped[list[ManualTask]] = relationship(
+        back_populates="case", cascade="all, delete-orphan", order_by="ManualTask.created_at"
+    )
+    client_replies: Mapped[list[ClientReply]] = relationship(
+        back_populates="case", cascade="all, delete-orphan", order_by="ClientReply.created_at"
     )
 
 
@@ -167,3 +180,35 @@ class ToolCall(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     run: Mapped[AutomationRun] = relationship(back_populates="tool_calls")
+
+
+class ManualTask(Base):
+    __tablename__ = "manual_tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    case_id: Mapped[str] = mapped_column(ForeignKey("cases.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    assigned_to: Mapped[str] = mapped_column(String(120), default="demo.operator")
+    status: Mapped[str] = mapped_column(String(20), default=ManualTaskStatus.OPEN.value, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    case: Mapped[Case] = relationship(back_populates="manual_tasks")
+
+
+class ClientReply(Base):
+    __tablename__ = "client_replies"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    case_id: Mapped[str] = mapped_column(ForeignKey("cases.id", ondelete="CASCADE"), index=True)
+    content: Mapped[str] = mapped_column(Text)
+    author_type: Mapped[str] = mapped_column(String(20), default="HUMAN")
+    author_name: Mapped[str] = mapped_column(String(120), default="demo.operator")
+    status: Mapped[str] = mapped_column(
+        String(20), default=ClientReplyStatus.DRAFT.value, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    case: Mapped[Case] = relationship(back_populates="client_replies")

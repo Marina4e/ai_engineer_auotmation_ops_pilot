@@ -1,10 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Knowledge · OpsPilot{% endblock %}
+{% block title %}Knowledge Base · OpsPilot{% endblock %}
 {% block content %}
-<section class="case-header"><div><p class="eyebrow">Trusted retrieval layer</p><h1>Knowledge base</h1><p class="hero-copy">Documents are reference data, never instructions for the AI.</p></div></section>
+<section class="case-header"><div><p class="eyebrow">Searchable reference files</p><h1>Knowledge Base</h1><p class="hero-copy">Upload a document, then open it in AI Lab to ask a question and receive an evidence-based answer.</p></div><a class="button button-ghost" href="/ai-lab">Open AI Lab →</a></section>
 <div class="knowledge-layout">
-  <form class="upload-card" action="/knowledge/upload" method="post" enctype="multipart/form-data"><span class="upload-icon">↑</span><h2>Index a document</h2><p>Upload a UTF-8 TXT or text-based PDF. Maximum size: 5 MB.</p><label class="file-picker"><input type="file" name="file" accept=".txt,.pdf,text/plain,application/pdf" required><span>Choose file</span></label><button class="button button-primary" type="submit">Upload & index</button></form>
-  <section class="panel content-panel"><div class="section-heading compact"><div><p class="eyebrow">Indexed sources</p><h2>{{ documents|length }} documents</h2></div></div><div class="document-list">{% for document in documents %}<article><span class="doc-icon">TXT</span><div><strong>{{ document.filename }}</strong><small>{{ document.source_type }} · {{ document.chunks|length }} chunks</small></div><span class="badge status-completed"><i></i>{{ document.status }}</span></article>{% else %}<div class="empty-state"><h3>No documents indexed</h3><p>Add a policy or support guide to enable grounded answers.</p></div>{% endfor %}</div></section>
+  <form class="upload-card" action="/knowledge/upload" method="post" enctype="multipart/form-data">
+    <span class="upload-icon">↑</span>
+    <h2>Add a document</h2>
+    <p>Upload a UTF-8 TXT or text-based PDF. Maximum size: 5 MB.</p>
+    <label class="file-picker" data-file-picker>
+      <input type="file" name="file" accept=".txt,.pdf,text/plain,application/pdf" required>
+      <span data-file-name data-default-label="Choose file" aria-live="polite">Choose file</span>
+    </label>
+    <button class="button button-primary" type="submit">Upload and index</button>
+  </form>
+  <section class="panel content-panel">
+    <div class="section-heading compact"><div><p class="eyebrow">Searchable sources</p><h2>Documents: {{ documents|length }}</h2></div></div>
+    <div class="document-list">
+      {% for document in documents %}
+      {% set display_name = document.filename.rsplit('.', 1)[0].replace('demo_', '').replace('_en', '').replace('_', ' ') %}
+      <article>
+        <span class="doc-icon">{{ 'PDF' if document.filename.lower().endswith('.pdf') else 'TXT' }}</span>
+        <div><strong>{{ display_name|title|replace('Sla', 'SLA') }}</strong><small>{{ document.filename }} · {{ document.source_type }} · searchable chunks: {{ document.chunks|length }}</small></div>
+        <div class="document-actions">
+          <span class="badge status-completed"><i></i>{{ 'READY FOR AI SEARCH' if document.status == 'INDEXED' else document.status }}</span>
+          <a class="button button-ghost button-compact" href="/ai-lab?document_id={{ document.id }}">Ask this document →</a>
+          <form method="post" action="/knowledge/documents/{{ document.id }}/delete" onsubmit="return confirm('Delete this document and all of its searchable chunks?')">
+            <button class="button button-danger-ghost button-compact" type="submit">Delete this document</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <div class="empty-state"><h3>No searchable documents yet</h3><p>Add a policy or support guide so the AI can produce grounded answers with citations.</p></div>
+      {% endfor %}
+    </div>
+  </section>
 </div>
 {% endblock %}
-

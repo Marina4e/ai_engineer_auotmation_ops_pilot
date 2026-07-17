@@ -2,7 +2,7 @@ import math
 import re
 from collections import Counter
 
-TOKEN_RE = re.compile(r"[\wа-яёіїєґ]+", re.IGNORECASE)
+TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 
 
 def embed_text(text: str) -> dict[str, float]:

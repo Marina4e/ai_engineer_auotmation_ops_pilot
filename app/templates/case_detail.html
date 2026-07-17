@@ -1,7 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ case.title }} · OpsPilot{% endblock %}
-{% block head %}{% if run and run.status not in ['COMPLETED', 'FAILED', 'ESCALATED_TO_HUMAN', 'WAITING_FOR_APPROVAL'] %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block head %}{% if run and run.status not in ['COMPLETED', 'FAILED', 'ESCALATED_TO_HUMAN', 'MANUAL_PROCESSING', 'WAITING_FOR_APPROVAL'] %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
 {% block content %}
+{% set step_labels = {
+  'classification': 'Classified the request',
+  'retrieval': 'Searched the knowledge base',
+  'draft_response': 'Drafted an evidence-based answer',
+  'action_selection': 'Selected the next safe action',
+  'tool_execution': 'Executed an approved tool',
+  'human_approval': 'Recorded the operator decision',
+  'workflow_error': 'Recorded a workflow error'
+} %}
 <section class="case-header">
   <div>
     <a class="back-link" href="/">← Back to cases</a>
@@ -9,7 +18,11 @@
     <h1>{{ case.title }}</h1>
     <div class="case-meta"><span class="badge status-{{ case.status|lower }}"><i></i>{{ case.status.replace('_', ' ') }}</span><span>{{ case.created_at.strftime('%d %B %Y · %H:%M') }}</span>{% if run %}<span>Trace {{ run.trace_id[:8] }}</span>{% endif %}</div>
   </div>
-  {% if not run %}<form method="post" action="/cases/{{ case.id }}/run"><button class="button button-primary" type="submit">Run AI workflow →</button></form>{% endif %}
+  <div class="header-actions">
+    {% if not run %}<form method="post" action="/cases/{{ case.id }}/run"><button class="button button-primary" type="submit">Run AI workflow →</button></form>{% endif %}
+    <a class="button button-ghost" href="/cases/{{ case.id }}/manual">Manual handling</a>
+    <form method="post" action="/cases/{{ case.id }}/delete" onsubmit="return confirm('Delete this case and its workflow history?')"><button class="button button-danger-ghost" type="submit">Delete case</button></form>
+  </div>
 </section>
 
 <div class="detail-grid">
@@ -17,30 +30,30 @@
     <section class="panel content-panel"><p class="eyebrow">Original request</p><p class="request-text">{{ case.description }}</p>{% if case.attachment_path %}<p class="attachment-chip">Attachment · {{ case.attachment_path.replace('\\', '/').split('/')[-1].split('-', 1)[-1] }}</p>{% endif %}</section>
     {% if run %}
     <section class="panel content-panel">
-      <div class="section-heading compact"><div><p class="eyebrow">AI output</p><h2>Grounded response</h2></div>{% if run.draft_answer %}<span class="confidence">{{ (run.draft_answer.confidence * 100)|round|int }}% confidence</span>{% endif %}</div>
+      <div class="section-heading compact"><div><p class="eyebrow">AI result</p><h2>Evidence-based answer</h2></div>{% if run.draft_answer %}<span class="confidence">{{ (run.draft_answer.confidence * 100)|round|int }}% confidence</span>{% endif %}</div>
       {% if run.draft_answer %}
         <blockquote>{{ run.draft_answer.answer }}</blockquote>
-        {% if run.draft_answer.citations %}<div class="citations"><strong>Sources</strong>{% for item in run.draft_answer.citations %}<span>{{ item.document }} · chunk {{ item.chunk }} · {{ (item.score * 100)|round|int }}%</span>{% endfor %}</div>{% else %}<p class="warning-inline">No grounded source found — automatic escalation is required.</p>{% endif %}
-      {% else %}<div class="loading-line"><i></i><span>Response is not ready yet</span></div>{% endif %}
+        {% if run.draft_answer.citations %}<div class="citations"><strong>Evidence used</strong>{% for item in run.draft_answer.citations %}<span>{{ item.document }} · chunk {{ item.chunk }} · {{ (item.score * 100)|round|int }}%</span>{% endfor %}</div>{% else %}<div class="manual-callout"><strong>AI could not find enough verified information.</strong><p>Continue in Manual Handling to investigate the request and publish a human-written client reply.</p><a class="button button-primary button-compact" href="/cases/{{ case.id }}/manual">Open manual handling →</a></div>{% endif %}
+      {% else %}<div class="loading-line"><i></i><span>The answer is not ready yet</span></div>{% endif %}
     </section>
 
     {% for approval in run.approvals %}{% if approval.status == 'PENDING' %}
     <section class="approval-card">
-      <div class="approval-icon">!</div><div><p class="eyebrow">Human approval required</p><h2>{{ approval.tool_name }}</h2><p>This action changes financial or customer-facing state. Review the payload before execution.</p><pre>{{ approval.payload|tojson(indent=2) }}</pre>
-      <div class="approval-actions"><form method="post" action="/runs/{{ run.id }}/reject"><button class="button button-danger-ghost" type="submit">Reject & escalate</button></form><form method="post" action="/runs/{{ run.id }}/approve"><button class="button button-approve" type="submit">Approve action →</button></form></div></div>
+      <div class="approval-icon">!</div><div><p class="eyebrow">Human approval required</p><h2>{{ approval.tool_name }}</h2><p>This action changes financial or customer state. Review the payload before execution or send the case to Manual Handling.</p><pre>{{ approval.payload|tojson(indent=2) }}</pre>
+      <div class="approval-actions"><a class="button button-ghost" href="/cases/{{ case.id }}/manual">Handle manually</a><form method="post" action="/runs/{{ run.id }}/reject"><button class="button button-danger-ghost" type="submit">Reject and escalate</button></form><form method="post" action="/runs/{{ run.id }}/approve"><button class="button button-approve" type="submit">Approve action →</button></form></div></div>
     </section>
     {% endif %}{% endfor %}
 
-    <section class="panel content-panel"><p class="eyebrow">Trace</p><h2>Workflow timeline</h2><div class="timeline">
-      {% for step in run.steps %}<div class="timeline-item {{ step.status|lower }}"><span class="timeline-dot"></span><div><div class="timeline-title"><strong>{{ step.step_name.replace('_', ' ')|title }}</strong><span>{{ step.duration_ms if step.duration_ms is not none else 0 }} ms</span></div><small>{{ step.created_at.strftime('%H:%M:%S') }} · {{ step.status }}</small>{% if step.output_data %}<details><summary>Inspect output</summary><pre>{{ step.output_data|tojson(indent=2) }}</pre></details>{% endif %}</div></div>{% endfor %}
-      {% if not run.steps %}<div class="loading-line"><i></i><span>Waiting for worker</span></div>{% endif %}
+    <section class="panel content-panel"><p class="eyebrow">Processing history</p><h2>What happened</h2><p class="section-copy">Each row is a saved automation step. Open a row only when you need the technical input or output.</p><div class="timeline">
+      {% for step in run.steps %}<div class="timeline-item {{ step.status|lower }}"><span class="timeline-dot"></span><div><div class="timeline-title"><strong>{{ step_labels.get(step.step_name, step.step_name.replace('_', ' ')|title) }}</strong><span>{{ step.duration_ms if step.duration_ms is not none else 0 }} ms</span></div><small>{{ step.created_at.strftime('%H:%M:%S') }} · {{ step.status }}</small>{% if step.output_data %}<details><summary>View technical details</summary><pre>{{ step.output_data|tojson(indent=2) }}</pre></details>{% endif %}</div></div>{% endfor %}
+      {% if not run.steps %}<div class="loading-line"><i></i><span>Waiting for the background worker</span></div>{% endif %}
     </div></section>
     {% endif %}
   </div>
   <aside class="detail-aside">
     <section class="panel side-card"><p class="eyebrow">Classification</p><dl><div><dt>Category</dt><dd>{{ case.category or 'Pending' }}</dd></div><div><dt>Priority</dt><dd><span class="priority priority-{{ case.priority or 'none' }}">{{ case.priority or 'Pending' }}</span></dd></div><div><dt>Language</dt><dd>{{ case.language or '—' }}</dd></div><div><dt>Sentiment</dt><dd>{{ case.sentiment or '—' }}</dd></div></dl>{% if case.classification_reason %}<p class="reason">{{ case.classification_reason }}</p>{% endif %}</section>
-    {% if run and run.proposed_action %}<section class="panel side-card"><p class="eyebrow">Proposed action</p><h3>{{ run.proposed_action.tool_name }}</h3><p>{{ run.proposed_action.reason }}</p></section>{% endif %}
-    {% if run %}<section class="panel side-card"><p class="eyebrow">Run metadata</p><dl><div><dt>Status</dt><dd>{{ run.status }}</dd></div><div><dt>Current step</dt><dd>{{ run.current_step }}</dd></div><div><dt>Tool calls</dt><dd>{{ run.tool_calls|length }}</dd></div><div><dt>Estimated cost</dt><dd>${{ '%.4f'|format(run.estimated_cost) }}</dd></div></dl></section>{% endif %}
+    {% if run and run.proposed_action %}<section class="panel side-card"><p class="eyebrow">Next action</p><h3>{{ run.proposed_action.tool_name }}</h3><p>{{ run.proposed_action.reason }}</p>{% if case.status in ['ESCALATED_TO_HUMAN', 'MANUAL_PROCESSING', 'WAITING_FOR_APPROVAL'] %}<a class="text-link" href="/cases/{{ case.id }}/manual">Open human handling →</a>{% endif %}</section>{% endif %}
+    {% if run %}<section class="panel side-card"><p class="eyebrow">Processing summary</p><p class="side-explanation">Technical state of this one AI workflow attempt.</p><dl><div><dt>Workflow status</dt><dd>{{ run.status }}</dd></div><div><dt>Current stage</dt><dd>{{ run.current_step.replace('_', ' ') if run.current_step else '—' }}</dd></div><div><dt>Executed tools</dt><dd>{{ run.tool_calls|length }}</dd></div><div><dt>Estimated cost</dt><dd>${{ '%.4f'|format(run.estimated_cost) }}</dd></div></dl></section>{% endif %}
   </aside>
 </div>
 {% endblock %}

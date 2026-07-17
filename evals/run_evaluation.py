@@ -20,7 +20,7 @@ def main() -> None:
     for item in dataset:
         classification = provider.classify(item["text"])
         empty_answer = GroundedAnswer(
-            answer="Недостаточно подтверждённой информации",
+            answer="Недостатньо підтвердженої інформації",
             confidence=0.2,
             insufficient_context=True,
         )

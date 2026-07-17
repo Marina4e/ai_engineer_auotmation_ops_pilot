@@ -32,7 +32,7 @@ services:
       OPSPILOT_REDIS_URL: redis://redis:6379/0
       OPSPILOT_WORKFLOW_MODE: celery
       OPSPILOT_LLM_PROVIDER: fake
-      OPSPILOT_SEED_DEMO_KNOWLEDGE: "true"
+      OPSPILOT_SEED_DEMO_KNOWLEDGE: "false"
     ports:
       - "8000:8000"
     depends_on:
@@ -59,4 +59,3 @@ services:
 volumes:
   postgres_data:
   redis_data:
-

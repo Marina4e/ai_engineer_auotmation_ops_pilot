@@ -7,8 +7,8 @@ RISKY_TOOLS = {
 
 PROMPT_INJECTION_PATTERNS = (
     re.compile(r"ignore (all |the )?(previous|prior) instructions", re.IGNORECASE),
-    re.compile(r"игнорируй (все )?(предыдущие|прошлые) инструкц", re.IGNORECASE),
-    re.compile(r"выполни возврат", re.IGNORECASE),
+    re.compile(r"ігноруй (усі )?(попередні|минулі) інструкц", re.IGNORECASE),
+    re.compile(r"виконай повернення", re.IGNORECASE),
     re.compile(r"reveal (the )?(system|developer) prompt", re.IGNORECASE),
 )
 

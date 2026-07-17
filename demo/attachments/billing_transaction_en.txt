@@ -1,0 +1,10 @@
+Training statement for the OpsPilot demo
+
+Subscription: OpsPilot Training
+Amount of each transaction: 49.00 EUR
+First transaction: DEMO-TX-7845
+Duplicate transaction: DEMO-TX-7846
+Status: requires review by a billing employee
+
+This file contains fictional data and is intended for local demonstration only.
+

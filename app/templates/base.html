@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="OpsPilot — human-in-the-loop AI automation hub">
+  <meta name="theme-color" content="#07110e">
   <title>{% block title %}OpsPilot{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+  <script defer src="{{ url_for('static', path='/app.js') }}"></script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -18,9 +20,11 @@
       <span>OpsPilot</span>
       <span class="environment">AI automation hub</span>
     </a>
-    <nav aria-label="Основная навигация">
+    <nav aria-label="Primary navigation">
       <a class="{{ 'active' if page == 'dashboard' else '' }}" href="/">Cases</a>
-      <a class="{{ 'active' if page == 'knowledge' else '' }}" href="/knowledge">Knowledge</a>
+      <a class="{{ 'active' if page == 'knowledge' else '' }}" href="/knowledge">Knowledge Base</a>
+      <a class="{{ 'active' if page == 'ai_lab' else '' }}" href="/ai-lab">AI Lab</a>
+      <a class="{{ 'active' if page == 'manual' else '' }}" href="/manual">Manual Queue</a>
       <a class="{{ 'active' if page == 'statistics' else '' }}" href="/statistics">Statistics</a>
       <a href="/docs">API</a>
     </nav>
@@ -30,9 +34,8 @@
     {% block content %}{% endblock %}
   </main>
   <footer>
-    <span>OpsPilot demo · Fake LLM mode</span>
-    <span>Structured decisions · Grounded answers · Human approval</span>
+    <span>OpsPilot demo · Selectable AI modes</span>
+    <span>AI answers · Evidence · Human handling · Audit trail</span>
   </footer>
 </body>
 </html>
-

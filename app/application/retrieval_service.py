@@ -57,11 +57,12 @@ class RetrievalService:
         self.db.commit()
         return document
 
-    def retrieve(self, query: str) -> list[dict[str, object]]:
+    def retrieve(self, query: str, document_id: str | None = None) -> list[dict[str, object]]:
         query_embedding = embed_text(query)
-        chunks = self.db.scalars(
-            select(KnowledgeChunk).options(selectinload(KnowledgeChunk.document))
-        ).all()
+        statement = select(KnowledgeChunk).options(selectinload(KnowledgeChunk.document))
+        if document_id:
+            statement = statement.where(KnowledgeChunk.document_id == document_id)
+        chunks = self.db.scalars(statement).all()
         scored = [(cosine_similarity(query_embedding, chunk.embedding), chunk) for chunk in chunks]
         scored.sort(key=lambda item: item[0], reverse=True)
         return [
@@ -83,6 +84,21 @@ class RetrievalService:
                 .order_by(KnowledgeDocument.created_at.desc())
             ).all()
         )
+
+    def get_document(self, document_id: str) -> KnowledgeDocument | None:
+        return self.db.scalar(
+            select(KnowledgeDocument)
+            .where(KnowledgeDocument.id == document_id)
+            .options(selectinload(KnowledgeDocument.chunks))
+        )
+
+    def delete_document(self, document_id: str) -> bool:
+        document = self.get_document(document_id)
+        if not document:
+            return False
+        self.db.delete(document)
+        self.db.commit()
+        return True
 
     @staticmethod
     def _sanitize_document(text: str) -> str:
@@ -113,20 +129,20 @@ class RetrievalService:
 
 DEMO_DOCUMENTS = {
     "refund_policy.txt": (
-        "Политика возвратов. Клиент может запросить проверку платежа в течение 14 дней. "
-        "При повторном списании оператор сверяет идентификаторы транзакций. Любой возврат денег "
-        "требует ручного подтверждения сотрудником billing. Автоматическая система может только "
-        "создать заявку на возврат и не должна обещать, что деньги уже возвращены."
+        "Refund policy. A customer may request a payment review within 14 days. For a duplicate "
+        "charge, the billing operator verifies transaction identifiers. Every refund requires "
+        "explicit human approval. The automated system may create a refund request but must not "
+        "claim that the money has already been returned."
     ),
     "technical_support_sla.txt": (
-        "Технические обращения высокого приоритета получают первый ответ в течение двух часов. "
-        "Для ошибок API нужно сохранить время, endpoint, код ответа и trace id. Система может "
-        "автоматически создать технический тикет и назначить его команде support."
+        "High-priority technical cases receive an initial response within two hours. API errors "
+        "should include the time, endpoint, response code, and trace ID. The system may create a "
+        "technical support ticket automatically and route it to the support team."
     ),
     "account_security_policy.txt": (
-        "При подозрении на взлом аккаунта пользователь должен сменить пароль и завершить активные "
-        "сессии. Security-инциденты всегда передаются оператору. Нельзя менять данные аккаунта или "
-        "раскрывать секреты без проверки личности пользователя."
+        "If account compromise is suspected, the user should change the password and end active "
+        "sessions. Security incidents are always escalated to an operator. Account data must not "
+        "be changed and secrets must not be disclosed before the user's identity is verified."
     ),
 }
 

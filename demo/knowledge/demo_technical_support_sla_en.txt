@@ -1,0 +1,6 @@
+OpsPilot training technical support SLA
+
+For API timeouts, the support report should include the endpoint, approximate time, HTTP status if available, and a trace identifier. A support ticket may be created automatically because it records the incident but does not change customer data or move money.
+
+Technical incidents receive an initial response within two business hours. Critical security incidents must be escalated to a human operator instead of being handled as an ordinary technical ticket.
+

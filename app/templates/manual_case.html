@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Manual handling · {{ case.title }} · OpsPilot{% endblock %}
+{% block content %}
+<section class="case-header">
+  <div><a class="back-link" href="/manual">← Back to Manual Queue</a><p class="eyebrow">Human handling · Case #{{ case.id[:8] }}</p><h1>{{ case.title }}</h1><div class="case-meta"><span class="badge status-{{ case.status|lower }}"><i></i>{{ case.status.replace('_', ' ') }}</span><a href="/cases/{{ case.id }}">View AI processing →</a></div></div>
+</section>
+
+<div class="manual-workspace">
+  <div class="manual-main">
+    <section class="panel content-panel"><p class="eyebrow">Case context</p><h2>What the customer requested</h2><p class="request-text">{{ case.description }}</p>{% if run and run.draft_answer %}<div class="ai-draft-preview"><strong>Latest AI draft</strong><p>{{ run.draft_answer.answer }}</p>{% if run.draft_answer.insufficient_context %}<span class="badge status-waiting_for_approval"><i></i>INSUFFICIENT EVIDENCE</span>{% endif %}</div>{% endif %}</section>
+
+    <section class="panel content-panel">
+      <p class="eyebrow">Work checklist</p><h2>Create and track manual work</h2>
+      <form class="inline-task-form" method="post" action="/cases/{{ case.id }}/manual/tasks">
+        <div><label for="task-title">Task</label><input id="task-title" name="title" minlength="3" maxlength="200" required placeholder="Verify the transaction identifiers"></div>
+        <div><label for="assigned-to">Assigned to</label><input id="assigned-to" name="assigned_to" value="demo.operator" minlength="2" maxlength="120" required></div>
+        <div class="task-notes"><label for="task-notes">Notes <span class="optional">optional</span></label><textarea id="task-notes" name="notes" rows="3" maxlength="2000" placeholder="What must be checked before replying?"></textarea></div>
+        <button class="button button-primary" type="submit">Add task</button>
+      </form>
+      <div class="task-list">
+        {% for task in case.manual_tasks %}
+        <article class="task-item {{ task.status|lower }}"><div><span class="badge status-{{ 'completed' if task.status == 'COMPLETED' else 'waiting_for_approval' }}"><i></i>{{ task.status }}</span><h3>{{ task.title }}</h3>{% if task.notes %}<p>{{ task.notes }}</p>{% endif %}<small>Assigned to {{ task.assigned_to }}</small></div><div class="task-actions">{% if task.status == 'OPEN' %}<form method="post" action="/cases/{{ case.id }}/manual/tasks/{{ task.id }}/complete"><button class="button button-ghost button-compact" type="submit">Mark complete</button></form>{% endif %}<form method="post" action="/cases/{{ case.id }}/manual/tasks/{{ task.id }}/delete" onsubmit="return confirm('Delete this manual task?')"><button class="icon-button danger" type="submit" aria-label="Delete task">×</button></form></div></article>
+        {% else %}<p class="empty-inline">No manual tasks yet. Add the first concrete check above.</p>{% endfor %}
+      </div>
+    </section>
+
+    <section class="panel content-panel">
+      <p class="eyebrow">Client communication</p><h2>Write and publish the client reply</h2>
+      <p class="section-copy">Publishing stores the final reply in OpsPilot and marks the case completed. This demo does not send a real email.</p>
+      <form method="post" action="/cases/{{ case.id }}/manual/replies">
+        <label for="author-name">Operator</label><input id="author-name" name="author_name" value="demo.operator" minlength="2" maxlength="120" required>
+        <div class="reply-label"><label for="reply-content">Reply to the client</label>{% if run and run.draft_answer %}<button class="text-button" type="button" data-copy-ai data-ai-draft="{{ run.draft_answer.answer|e }}">Use AI draft</button>{% endif %}</div>
+        <textarea id="reply-content" name="content" rows="9" minlength="3" maxlength="4000" required data-reply-textarea placeholder="Write a clear answer for the client."></textarea>
+        <div class="form-actions"><button class="button button-ghost" type="submit" name="action" value="draft">Save draft</button><button class="button button-primary" type="submit" name="action" value="publish">Publish client reply →</button></div>
+      </form>
+    </section>
+
+    <section class="panel content-panel"><p class="eyebrow">Reply history</p><h2>Saved client answers</h2><div class="reply-list">
+      {% for reply in case.client_replies|reverse %}<article><div class="reply-meta"><span class="badge status-{{ 'completed' if reply.status == 'PUBLISHED' else 'waiting_for_approval' }}"><i></i>{{ reply.status }}</span><span>{{ reply.author_name }} · {{ reply.created_at.strftime('%d %b %Y · %H:%M') }}</span></div><p>{{ reply.content }}</p>{% if reply.status == 'DRAFT' %}<div class="task-actions"><form method="post" action="/cases/{{ case.id }}/manual/replies/{{ reply.id }}/publish"><button class="button button-primary button-compact" type="submit">Publish</button></form><form method="post" action="/cases/{{ case.id }}/manual/replies/{{ reply.id }}/delete" onsubmit="return confirm('Delete this draft?')"><button class="button button-danger-ghost button-compact" type="submit">Delete draft</button></form></div>{% endif %}</article>{% else %}<p class="empty-inline">No client replies have been saved.</p>{% endfor %}
+    </div></section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel side-card"><p class="eyebrow">Why this page exists</p><h3>Human work is explicit</h3><p>AI can draft an answer, but an operator owns missing evidence, sensitive decisions, and the final published message.</p></section>
+    <section class="panel side-card"><p class="eyebrow">Current state</p><dl><div><dt>Case status</dt><dd>{{ case.status }}</dd></div><div><dt>Tasks</dt><dd>{{ case.manual_tasks|length }}</dd></div><div><dt>Replies</dt><dd>{{ case.client_replies|length }}</dd></div></dl></section>
+  </aside>
+</div>
+{% endblock %}

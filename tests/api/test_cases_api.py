@@ -15,7 +15,7 @@ def test_case_crud_and_technical_workflow(client) -> None:
         "/api/cases",
         json={
             "title": "API timeout",
-            "description": "Наш API возвращает timeout и ошибку 503. Нужна помощь.",
+            "description": "Наш API повертає timeout і помилку 503. Потрібна допомога.",
         },
     )
     assert created.status_code == 201
@@ -56,14 +56,14 @@ def test_missing_case_returns_404(client) -> None:
 def test_case_attachment_is_extracted_and_used(client) -> None:
     case_id = client.post(
         "/api/cases",
-        json={"title": "Attached issue", "description": "Подробности находятся во вложении."},
+        json={"title": "Attached issue", "description": "Подробиці містяться у вкладенні."},
     ).json()["id"]
     uploaded = client.post(
         f"/api/cases/{case_id}/attachment",
         files={
             "file": (
                 "error.txt",
-                "API не работает и возвращает timeout 503.",
+                "API не працює та повертає timeout 503.",
                 "text/plain",
             )
         },

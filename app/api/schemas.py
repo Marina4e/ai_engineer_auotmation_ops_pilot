@@ -3,6 +3,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.ai.schemas import Citation
+
 
 class CaseCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
@@ -114,3 +116,29 @@ class HealthRead(BaseModel):
     database: str
     llm_provider: str
     workflow_mode: str
+
+
+class StatisticsRead(BaseModel):
+    total: int
+    completed: int
+    automation_rate: float
+    escalated: int
+    failed: int
+    successful_actions_rate: float
+    average_seconds: float
+
+
+class AILabAsk(BaseModel):
+    document_id: str
+    question: str = Field(min_length=3, max_length=4_000)
+    provider_mode: str = Field(default="demo", pattern="^(demo|configured)$")
+
+
+class AILabAnswerRead(BaseModel):
+    status: str
+    provider: str
+    model: str
+    message: str
+    answer: str | None
+    citations: list[Citation]
+    confidence: float | None

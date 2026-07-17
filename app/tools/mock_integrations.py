@@ -8,5 +8,5 @@ def deterministic_result(tool_name: str, payload: dict[str, Any]) -> dict[str, A
         "ok": True,
         "provider": "mock",
         "external_id": f"mock-{tool_name}-{str(reference)[:8]}",
-        "message": f"{tool_name} executed by mock integration",
+        "message": f"{tool_name} was executed by the mock integration",
     }

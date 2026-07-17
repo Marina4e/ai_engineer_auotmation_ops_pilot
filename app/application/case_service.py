@@ -45,6 +45,14 @@ class CaseService:
     def get(self, case_id: str) -> Case | None:
         return self.db.get(Case, case_id)
 
+    def delete(self, case_id: str) -> bool:
+        case = self.get(case_id)
+        if not case:
+            return False
+        self.db.delete(case)
+        self.db.commit()
+        return True
+
     def create_run(
         self, case: Case, idempotency_key: str | None = None
     ) -> tuple[AutomationRun, bool]:

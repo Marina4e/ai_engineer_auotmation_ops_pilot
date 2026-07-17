@@ -1,0 +1,6 @@
+OpsPilot training refund policy
+
+A customer may ask for a payment review within 14 calendar days. If a duplicate subscription charge is reported, a billing employee must compare the transaction identifiers, amount, and payment date.
+
+The automated system may retrieve this policy, draft an explanation, and prepare a refund request. It must not claim that money has already been returned. The create_refund_request action always requires explicit human approval.
+

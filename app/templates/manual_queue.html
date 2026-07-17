@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Manual Queue · OpsPilot{% endblock %}
+{% block content %}
+<section class="case-header"><div><p class="eyebrow">Human-in-the-loop workspace</p><h1>Manual Queue</h1><p class="hero-copy">Cases appear here when AI lacks evidence, an operator rejects an action, or a human task or reply has been created.</p></div></section>
+
+<section class="panel">
+  <div class="section-heading"><div><p class="eyebrow">Operator work</p><h2>Cases requiring or recording human work</h2></div></div>
+  {% if cases %}
+  <div class="manual-list">
+    {% for case in cases %}
+    <article>
+      <div><span class="badge status-{{ case.status|lower }}"><i></i>{{ case.status.replace('_', ' ') }}</span><h3>{{ case.title }}</h3><p>{{ case.description[:180] }}{{ '…' if case.description|length > 180 else '' }}</p></div>
+      <dl><div><dt>Open tasks</dt><dd>{{ case.manual_tasks|selectattr('status', 'equalto', 'OPEN')|list|length }}</dd></div><div><dt>Saved replies</dt><dd>{{ case.client_replies|length }}</dd></div></dl>
+      <a class="button button-primary" href="/cases/{{ case.id }}/manual">Open manual handling →</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon">✓</span><h3>No manual work yet</h3><p>Reject an approval, run a case with insufficient context, or open any case and create a manual task.</p><a class="button button-ghost" href="/">View cases</a></div>
+  {% endif %}
+</section>
+{% endblock %}
+

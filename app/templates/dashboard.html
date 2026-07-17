@@ -3,42 +3,53 @@
 {% block content %}
 <section class="hero">
   <div>
-    <p class="eyebrow">Operations command center</p>
-    <h1>Every AI decision,<br><span>visible and controlled.</span></h1>
-    <p class="hero-copy">Classify incoming requests, retrieve trusted knowledge and execute only policy-approved actions.</p>
+    <p class="eyebrow">Operations center</p>
+    <h1>Every AI decision<br><span>visible and controlled.</span></h1>
+    <p class="hero-copy">Classify incoming cases, retrieve verified knowledge, and execute only policy-approved actions.</p>
   </div>
-  <div class="hero-flow" aria-label="Workflow summary">
+  <div class="hero-flow" aria-label="Workflow overview">
     <div><span>01</span><strong>Understand</strong><small>Structured classification</small></div>
-    <div><span>02</span><strong>Ground</strong><small>Knowledge retrieval</small></div>
-    <div><span>03</span><strong>Act safely</strong><small>Policy + approval</small></div>
+    <div><span>02</span><strong>Find evidence</strong><small>Knowledge retrieval</small></div>
+    <div><span>03</span><strong>Act safely</strong><small>Policy + human approval</small></div>
   </div>
 </section>
 
+<section class="quick-guide panel" aria-labelledby="quick-guide-title">
+  <div><p class="eyebrow">First test</p><h2 id="quick-guide-title">Try the complete workflow</h2></div>
+  <ol>
+    <li><span>1</span><p><strong>Add knowledge</strong>Upload a TXT or text-based PDF on the Knowledge Base page.</p></li>
+    <li><span>2</span><p><strong>Create a case</strong>Describe a customer issue or use the built-in billing example.</p></li>
+    <li><span>3</span><p><strong>Run AI workflow</strong>Open the case and start classification, retrieval, and action selection.</p></li>
+    <li><span>4</span><p><strong>Review the result</strong>Inspect citations and approve or reject high-risk actions.</p></li>
+  </ol>
+  <p class="guide-command">Need ready-made data? Run <code>python demo/load_demo.py</code> after starting the app.</p>
+</section>
+
 <section class="metric-grid" aria-label="Key metrics">
-  <article class="metric-card accent"><span>Total cases</span><strong>{{ stats.total }}</strong><small>all incoming requests</small></article>
+  <article class="metric-card accent"><span>All cases</span><strong>{{ stats.total }}</strong><small>incoming requests</small></article>
   <article class="metric-card"><span>Automated</span><strong>{{ stats.automation_rate }}%</strong><small>{{ stats.completed }} completed</small></article>
-  <article class="metric-card"><span>Escalations</span><strong>{{ stats.escalated }}</strong><small>human attention needed</small></article>
-  <article class="metric-card"><span>Failed</span><strong>{{ stats.failed }}</strong><small>inspectable error state</small></article>
+  <article class="metric-card"><span>Escalations</span><strong>{{ stats.escalated }}</strong><small>human attention required</small></article>
+  <article class="metric-card"><span>Failures</span><strong>{{ stats.failed }}</strong><small>inspectable failure state</small></article>
 </section>
 
 <section class="panel">
   <div class="section-heading">
-    <div><p class="eyebrow">Live queue</p><h2>Cases</h2></div>
+    <div><p class="eyebrow">Active queue</p><h2>Cases</h2></div>
     <a class="button button-ghost" href="/cases/new">+ Create case</a>
   </div>
   {% if cases %}
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Case</th><th>Status</th><th>Category</th><th>Priority</th><th>Created</th><th aria-label="Open"></th></tr></thead>
+      <thead><tr><th>Case</th><th>Status</th><th>Category</th><th>Priority</th><th>Created</th><th aria-label="Actions"></th></tr></thead>
       <tbody>
       {% for case in cases %}
         <tr>
           <td><a class="case-title" href="/cases/{{ case.id }}">{{ case.title }}</a><small>#{{ case.id[:8] }}</small></td>
           <td><span class="badge status-{{ case.status|lower }}"><i></i>{{ case.status.replace('_', ' ') }}</span></td>
           <td>{{ case.category or '—' }}</td>
-          <td><span class="priority priority-{{ case.priority or 'none' }}">{{ case.priority or 'unclassified' }}</span></td>
+          <td><span class="priority priority-{{ case.priority or 'none' }}">{{ case.priority or 'not classified' }}</span></td>
           <td>{{ case.created_at.strftime('%d %b · %H:%M') }}</td>
-          <td><a class="arrow-link" href="/cases/{{ case.id }}" aria-label="Open {{ case.title }}">→</a></td>
+          <td><div class="row-actions"><a class="arrow-link" href="/cases/{{ case.id }}" aria-label="Open {{ case.title }}">→</a><form method="post" action="/cases/{{ case.id }}/delete" onsubmit="return confirm('Delete this case and its workflow history?')"><button class="icon-button danger" type="submit" aria-label="Delete {{ case.title }}">×</button></form></div></td>
         </tr>
       {% endfor %}
       </tbody>
@@ -47,10 +58,9 @@
   {% else %}
   <div class="empty-state">
     <span class="empty-icon">◎</span><h3>No cases yet</h3>
-    <p>Create a billing, technical or security request to see the complete workflow.</p>
-    <a class="button button-primary" href="/cases/new">Create the first case</a>
+    <p>Create a billing, technical, or security request to inspect the complete workflow.</p>
+    <a class="button button-primary" href="/cases/new">Create your first case</a>
   </div>
   {% endif %}
 </section>
 {% endblock %}
-

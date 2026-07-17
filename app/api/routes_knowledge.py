@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.schemas import KnowledgeDocumentRead
@@ -37,3 +37,10 @@ def list_documents(db: Session = Depends(get_db)) -> list[KnowledgeDocumentRead]
         )
         for document in documents
     ]
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(document_id: str, db: Session = Depends(get_db)) -> Response:
+    if not RetrievalService(db, get_settings()).delete_document(document_id):
+        raise HTTPException(status_code=404, detail="Knowledge document not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

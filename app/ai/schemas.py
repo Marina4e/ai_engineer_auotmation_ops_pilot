@@ -9,7 +9,7 @@ from app.domain.enums import Category, Priority
 class ClassificationOutput(BaseModel):
     category: Category
     priority: Priority
-    language: Literal["ru", "uk", "en", "other"]
+    language: Literal["uk", "en", "other"]
     sentiment: Literal["positive", "neutral", "negative"]
     requires_human: bool
     reason: str = Field(min_length=5, max_length=500)
@@ -34,6 +34,16 @@ class GroundedAnswer(BaseModel):
         if len(keys) != len(set(keys)):
             raise ValueError("citations must be unique")
         return value
+
+
+class DocumentAnswer(BaseModel):
+    status: Literal["READY", "NOT_CONNECTED", "UNAVAILABLE", "NO_CONTEXT"]
+    provider: Literal["demo", "configured"]
+    model: str
+    message: str
+    answer: str | None = None
+    citations: list[Citation] = Field(default_factory=list)
+    confidence: float | None = Field(default=None, ge=0, le=1)
 
 
 class ActionProposal(BaseModel):

@@ -6,6 +6,7 @@ from fastapi import (
     Header,
     HTTPException,
     Query,
+    Response,
     UploadFile,
     status,
 )
@@ -39,6 +40,13 @@ def get_case(case_id: str, db: Session = Depends(get_db)) -> CaseRead:
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
     return CaseRead.model_validate(case)
+
+
+@router.delete("/{case_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_case(case_id: str, db: Session = Depends(get_db)) -> Response:
+    if not CaseService(db).delete(case_id):
+        raise HTTPException(status_code=404, detail="Case not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{case_id}/attachment", response_model=CaseRead)

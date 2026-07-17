@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}AI Lab · OpsPilot{% endblock %}
+{% block content %}
+<section class="case-header">
+  <div><p class="eyebrow">Document question answering</p><h1>AI Lab</h1><p class="hero-copy">Choose an AI mode, select one searchable document, and ask a question. The answer is limited to that document.</p></div>
+  <div class="mode-statuses">
+    <span class="connection-pill connected"><i></i>Demo AI available offline</span>
+    <span class="connection-pill {{ 'connected' if configured_available else 'offline' }}"><i></i>{{ 'Configured LLM connected' if configured_available else 'Configured LLM not connected' }}</span>
+  </div>
+</section>
+
+<div class="lab-layout">
+  <form class="panel lab-form" method="post" action="/ai-lab" data-ai-form>
+    <p class="eyebrow">Ask a document</p>
+    <h2>Choose the answer path</h2>
+    <label for="provider_mode">AI mode</label>
+    <select id="provider_mode" name="provider_mode" required>
+      <option value="demo" {{ 'selected' if selected_provider == 'demo' else '' }}>Demo AI · offline and always available</option>
+      <option value="configured" {{ 'selected' if selected_provider == 'configured' else '' }}>Configured LLM · {{ settings.llm_model }}</option>
+    </select>
+    <small class="field-help"><strong>Demo AI works while the external LLM is disconnected.</strong> Configured LLM uses your environment settings and an external API.</small>
+
+    <label for="document_id">Knowledge document</label>
+    <select id="document_id" name="document_id" required>
+      <option value="" disabled {{ 'selected' if not selected_document_id else '' }}>Select a searchable document</option>
+      {% for document in documents %}<option value="{{ document.id }}" data-example="{{ document_examples[document.id] }}" {{ 'selected' if selected_document_id == document.id else '' }}>{{ document.filename }}</option>{% endfor %}
+    </select>
+
+    <label for="question">Question</label>
+    <textarea id="question" name="question" minlength="3" maxlength="4000" rows="6" required placeholder="What approval is required before a refund?">{{ question }}</textarea>
+    <div class="question-example" data-question-example>
+      <div><span>Working question for this document</span><strong data-example-text>Select a document to see an example.</strong></div>
+      <button class="text-button" type="button" data-use-example>Use example</button>
+    </div>
+    <div class="submit-destination">
+      <strong>Where this button sends the question</strong>
+      <p><code>POST /ai-lab</code> → selected document → RAG retrieval → selected AI mode → this answer panel.</p>
+      <small>Demo AI stays inside OpsPilot. It does not require or call an external LLM.</small>
+    </div>
+    <button class="button button-primary" type="submit" data-ai-submit>Get answer from this document →</button>
+  </form>
+
+  <section class="panel lab-result" aria-live="polite">
+    {% if result %}
+      <div class="result-status status-{{ result.status|lower }}"><i></i><span>{{ result.status.replace('_', ' ') }}</span></div>
+      <p class="eyebrow">{{ result.provider }} · {{ result.model }}</p>
+      {% if result.status == 'READY' %}<h2>Evidence-based answer</h2>
+      {% elif result.status == 'NOT_CONNECTED' %}<h2>Configured LLM is not connected</h2>
+      {% elif result.status == 'UNAVAILABLE' %}<h2>Configured LLM is temporarily unavailable</h2>
+      {% else %}<h2>{{ 'Demo AI is working; no evidence matched' if result.provider == 'demo' else 'No evidence matched the question' }}</h2>{% endif %}
+      <p class="result-message">{{ result.message }}</p>
+      {% if result.answer %}<blockquote>{{ result.answer }}</blockquote>{% endif %}
+      {% if result.confidence is not none %}<span class="confidence">{{ (result.confidence * 100)|round|int }}% confidence</span>{% endif %}
+      {% if result.citations %}<div class="citations"><strong>Evidence used</strong>{% for item in result.citations %}<span>{{ item.document }} · chunk {{ item.chunk }} · {{ (item.score * 100)|round|int }}%</span>{% endfor %}</div>{% endif %}
+      <div class="request-receipt">
+        <strong>Request path completed</strong>
+        <div><span>Browser</span><b>→</b><span>POST `/ai-lab`</span><b>→</b><span>`AILabService`</span>
+        {% if result.status == 'NOT_CONNECTED' %}<b>→</b><span>Configuration check</span><b>→</b><span class="stopped">Stopped before external call</span>
+        {% else %}<b>→</b><span>Selected-document retrieval</span>
+          {% if result.status == 'NO_CONTEXT' %}<b>→</b><span class="stopped">No matching chunks</span>
+          {% else %}<b>→</b><span>{{ 'Offline Demo AI' if result.provider == 'demo' else 'Configured LLM API' }}</span><b>→</b><span>Validated answer</span>{% endif %}
+        {% endif %}</div>
+      </div>
+    {% else %}
+      <div class="result-placeholder"><span>AI</span><h2>Your answer will appear here</h2><p><strong>Demo AI works now, even when Configured LLM is not connected.</strong> Select a document, use its working question, and submit. No high-risk tool can run from this page.</p></div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel developer-setup">
+  <div class="section-heading"><div><p class="eyebrow">Developer setup</p><h2>Where LLM and RAG are configured</h2></div><a class="button button-ghost button-compact" href="/docs">Open API docs</a></div>
+  <div class="config-grid">
+    <article><span>Default workflow provider</span><strong>{{ settings.llm_provider }}</strong><small>`OPSPILOT_LLM_PROVIDER` selects fake or real for automated cases.</small></article>
+    <article><span>Model</span><strong>{{ settings.llm_model }}</strong><small>`OPSPILOT_LLM_MODEL` selects the configured model.</small></article>
+    <article><span>Retrieval</span><strong>Top {{ settings.retrieval_top_k }} · ≥ {{ settings.retrieval_min_score }}</strong><small>Top-k chunks above the similarity threshold are sent to the answer provider.</small></article>
+    <article><span>Vectors</span><strong>Sparse token vectors</strong><small>Normalized token-frequency vectors compared with cosine similarity.</small></article>
+  </div>
+  <div class="connection-path" aria-label="AI connection path">
+    <span>Browser form</span><b>→</b><span>`/ai-lab` route</span><b>→</b><span>`AILabService`</span><b>→</b><span>`RetrievalService`</span><b>→</b><span>LLM provider</span><b>→</b><span>Validated answer</span>
+  </div>
+  <details>
+    <summary>Show real LLM environment variables and code files</summary>
+    <pre>OPSPILOT_LLM_PROVIDER=real
+OPSPILOT_LLM_BASE_URL=https://api.openai.com/v1
+OPSPILOT_LLM_MODEL=gpt-4.1-mini
+OPSPILOT_LLM_API_KEY=your-secret-key
+OPSPILOT_RETRIEVAL_TOP_K=3
+OPSPILOT_RETRIEVAL_MIN_SCORE=0.05</pre>
+    <p class="code-paths"><code>app/application/ai_lab_service.py</code> orchestrates the request. <code>app/application/retrieval_service.py</code> selects chunks. <code>app/ai/embeddings.py</code> creates vectors. <code>app/ai/real_provider.py</code> makes the external LLM HTTP request and validates structured output.</p>
+  </details>
+</section>
+{% endblock %}

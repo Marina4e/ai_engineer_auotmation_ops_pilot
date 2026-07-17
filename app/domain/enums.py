@@ -11,6 +11,7 @@ class CaseStatus(StrEnum):
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
     ESCALATED_TO_HUMAN = "ESCALATED_TO_HUMAN"
+    MANUAL_PROCESSING = "MANUAL_PROCESSING"
 
 
 class Category(StrEnum):
@@ -45,3 +46,13 @@ class ToolCallStatus(StrEnum):
     STARTED = "STARTED"
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
+
+
+class ManualTaskStatus(StrEnum):
+    OPEN = "OPEN"
+    COMPLETED = "COMPLETED"
+
+
+class ClientReplyStatus(StrEnum):
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"

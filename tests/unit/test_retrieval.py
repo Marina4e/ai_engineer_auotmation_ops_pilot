@@ -3,9 +3,9 @@ from app.application.retrieval_service import RetrievalService
 
 
 def test_cosine_similarity_prefers_shared_terms() -> None:
-    query = embed_text("повторное списание возврат")
-    relevant = embed_text("возврат при повторном списании")
-    irrelevant = embed_text("настройка технического API")
+    query = embed_text("повторне списання повернення")
+    relevant = embed_text("повернення у разі повторного списання")
+    irrelevant = embed_text("налаштування технічного API")
 
     assert cosine_similarity(query, relevant) > cosine_similarity(query, irrelevant)
 

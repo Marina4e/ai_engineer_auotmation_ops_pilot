@@ -7,6 +7,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
     Request,
     UploadFile,
 )
@@ -16,9 +17,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.schemas import CaseCreate
+from app.application.ai_lab_service import AILabService
 from app.application.approval_service import ApprovalService
 from app.application.attachment_service import AttachmentService
 from app.application.case_service import CaseService
+from app.application.manual_handling_service import ManualHandlingService
 from app.application.retrieval_service import RetrievalService
 from app.application.statistics_service import dashboard_statistics
 from app.application.task_dispatcher import dispatch_workflow
@@ -39,6 +42,8 @@ def _case_with_runs(db: Session, case_id: str) -> Case | None:
             selectinload(Case.runs).selectinload(AutomationRun.steps),
             selectinload(Case.runs).selectinload(AutomationRun.approvals),
             selectinload(Case.runs).selectinload(AutomationRun.tool_calls),
+            selectinload(Case.manual_tasks),
+            selectinload(Case.client_replies),
         )
     )
 
@@ -98,6 +103,13 @@ def case_detail(case_id: str, request: Request, db: Session = Depends(get_db)) -
     )
 
 
+@router.post("/cases/{case_id}/delete")
+def delete_case_form(case_id: str, db: Session = Depends(get_db)) -> RedirectResponse:
+    if not CaseService(db).delete(case_id):
+        raise HTTPException(status_code=404, detail="Case not found")
+    return RedirectResponse("/", status_code=303)
+
+
 @router.post("/cases/{case_id}/run")
 def run_case_form(
     case_id: str, background_tasks: BackgroundTasks, db: Session = Depends(get_db)
@@ -130,12 +142,174 @@ def reject_form(run_id: str, db: Session = Depends(get_db)) -> RedirectResponse:
     return RedirectResponse(f"/cases/{run.case_id}", status_code=303)
 
 
+@router.get("/manual", response_class=HTMLResponse)
+def manual_queue(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "manual_queue.html",
+        {"cases": ManualHandlingService(db).list_queue(), "page": "manual"},
+    )
+
+
+@router.get("/cases/{case_id}/manual", response_class=HTMLResponse)
+def manual_case(case_id: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    case = _case_with_runs(db, case_id)
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return templates.TemplateResponse(
+        request,
+        "manual_case.html",
+        {"case": case, "run": case.runs[-1] if case.runs else None, "page": "manual"},
+    )
+
+
+@router.post("/cases/{case_id}/manual/tasks")
+def add_manual_task(
+    case_id: str,
+    title: Annotated[str, Form(min_length=3, max_length=200)],
+    notes: Annotated[str | None, Form(max_length=2_000)] = None,
+    assigned_to: Annotated[str, Form(min_length=2, max_length=120)] = "demo.operator",
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    try:
+        ManualHandlingService(db).add_task(case_id, title, notes, assigned_to)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(f"/cases/{case_id}/manual", status_code=303)
+
+
+@router.post("/cases/{case_id}/manual/tasks/{task_id}/complete")
+def complete_manual_task(
+    case_id: str, task_id: str, db: Session = Depends(get_db)
+) -> RedirectResponse:
+    try:
+        ManualHandlingService(db).complete_task(case_id, task_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(f"/cases/{case_id}/manual", status_code=303)
+
+
+@router.post("/cases/{case_id}/manual/tasks/{task_id}/delete")
+def delete_manual_task(
+    case_id: str, task_id: str, db: Session = Depends(get_db)
+) -> RedirectResponse:
+    try:
+        ManualHandlingService(db).delete_task(case_id, task_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(f"/cases/{case_id}/manual", status_code=303)
+
+
+@router.post("/cases/{case_id}/manual/replies")
+def create_manual_reply(
+    case_id: str,
+    content: Annotated[str, Form(min_length=3, max_length=4_000)],
+    author_name: Annotated[str, Form(min_length=2, max_length=120)],
+    action: Annotated[str, Form(pattern="^(draft|publish)$")],
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    try:
+        ManualHandlingService(db).create_reply(
+            case_id, content, author_name, publish=action == "publish"
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(f"/cases/{case_id}/manual", status_code=303)
+
+
+@router.post("/cases/{case_id}/manual/replies/{reply_id}/publish")
+def publish_manual_reply(
+    case_id: str, reply_id: str, db: Session = Depends(get_db)
+) -> RedirectResponse:
+    try:
+        ManualHandlingService(db).publish_reply(case_id, reply_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(f"/cases/{case_id}/manual", status_code=303)
+
+
+@router.post("/cases/{case_id}/manual/replies/{reply_id}/delete")
+def delete_manual_reply(
+    case_id: str, reply_id: str, db: Session = Depends(get_db)
+) -> RedirectResponse:
+    try:
+        ManualHandlingService(db).delete_reply(case_id, reply_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return RedirectResponse(f"/cases/{case_id}/manual", status_code=303)
+
+
 @router.get("/knowledge", response_class=HTMLResponse)
 def knowledge(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "knowledge.html",
         {"documents": RetrievalService(db, get_settings()).list_documents(), "page": "knowledge"},
+    )
+
+
+@router.get("/ai-lab", response_class=HTMLResponse)
+def ai_lab(
+    request: Request,
+    document_id: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    settings = get_settings()
+    service = AILabService(db, settings)
+    documents = service.retrieval.list_documents()
+    document_examples = {
+        document.id: service.example_question(document.filename) for document in documents
+    }
+    return templates.TemplateResponse(
+        request,
+        "ai_lab.html",
+        {
+            "documents": documents,
+            "document_examples": document_examples,
+            "selected_document_id": document_id,
+            "selected_provider": "demo",
+            "question": document_examples.get(document_id, ""),
+            "result": None,
+            "settings": settings,
+            "configured_available": service.configured_available,
+            "page": "ai_lab",
+        },
+    )
+
+
+@router.post("/ai-lab", response_class=HTMLResponse)
+def ask_ai_lab(
+    request: Request,
+    document_id: Annotated[str, Form()],
+    provider_mode: Annotated[str, Form(pattern="^(demo|configured)$")],
+    question: Annotated[str, Form(min_length=3, max_length=4_000)],
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    settings = get_settings()
+    service = AILabService(db, settings)
+    try:
+        result = service.answer(document_id, question, provider_mode)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    documents = service.retrieval.list_documents()
+    return templates.TemplateResponse(
+        request,
+        "ai_lab.html",
+        {
+            "documents": documents,
+            "document_examples": {
+                document.id: service.example_question(document.filename) for document in documents
+            },
+            "selected_document_id": document_id,
+            "selected_provider": provider_mode,
+            "question": question,
+            "result": result,
+            "settings": settings,
+            "configured_available": service.configured_available,
+            "page": "ai_lab",
+        },
     )
 
 
@@ -151,6 +325,13 @@ async def knowledge_upload(
         RetrievalService(db, settings).index_bytes(file.filename or "document.txt", content)
     except (ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return RedirectResponse("/knowledge", status_code=303)
+
+
+@router.post("/knowledge/documents/{document_id}/delete")
+def knowledge_delete(document_id: str, db: Session = Depends(get_db)) -> RedirectResponse:
+    if not RetrievalService(db, get_settings()).delete_document(document_id):
+        raise HTTPException(status_code=404, detail="Knowledge document not found")
     return RedirectResponse("/knowledge", status_code=303)
 
 
