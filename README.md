@@ -1,5 +1,10 @@
 # OpsPilot — центр AI-автоматизації
 
+[![CI](https://github.com/Marina4e/ai_engineer_auotmation_ops_pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Marina4e/ai_engineer_auotmation_ops_pilot/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-OpenAPI-009688?logo=fastapi&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+
 [Українська](README.md) | [English](README.en.md)
 
 ## Коротко про проєкт
